@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外呼语音注入 · 工具介绍</title>
+<style>
+  :root{
+    --ink:#111; --sub:#666; --faint:#999; --line:#e4e4e4; --bg:#fff;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--sans); color:var(--ink); background:var(--bg);
+    font-size:14px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  #progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--ink);z-index:10}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+
+  header{padding:72px 0 48px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.08em}
+  header h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:16px 0 12px}
+  header p{font-size:16px;color:var(--sub);max-width:620px}
+  .meta{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:28px}
+
+  .layout{display:grid;grid-template-columns:180px 1fr;gap:64px;padding:56px 0 96px}
+  nav{position:sticky;top:32px;align-self:start}
+  nav .cap{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.08em;margin-bottom:14px}
+  nav a{
+    display:block;padding:6px 0;color:var(--faint);text-decoration:none;
+    font-family:var(--mono);font-size:12px;border-left:1px solid var(--line);
+    padding-left:14px;margin-left:-1px;transition:color .15s,border-color .15s;
+  }
+  nav a:hover{color:var(--ink)}
+  nav a.on{color:var(--ink);border-left-color:var(--ink)}
+
+  section{padding:0 0 56px;margin:0 0 56px;border-bottom:1px solid var(--line)}
+  section:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+  .num{font-family:var(--mono);font-size:12px;color:var(--faint)}
+  h2{font-size:20px;font-weight:600;margin:8px 0 20px;letter-spacing:-.01em}
+  h3{font-size:14px;font-weight:600;margin:28px 0 10px}
+  p{margin:0 0 14px;color:#333;max-width:720px}
+  .lead{font-size:15px;color:var(--sub)}
+  strong{font-weight:600;color:var(--ink)}
+  code{
+    font-family:var(--mono);font-size:.92em;background:#f5f5f5;
+    padding:1px 5px;border:1px solid var(--line);
+  }
+
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line)}
+  .cols .cell{padding:20px;border-right:1px solid var(--line)}
+  .cols .cell:last-child{border-right:0}
+  .cell .t{font-weight:600;margin-bottom:6px}
+  .cell .d{font-size:13px;color:var(--sub);line-height:1.7}
+
+  figure{margin:24px 0;border:1px solid var(--line);padding:28px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{font-size:12px;color:var(--faint);margin-top:20px;text-align:center;font-family:var(--mono)}
+
+  ul.features{list-style:none;border-top:1px solid var(--line)}
+  ul.features li{
+    display:grid;grid-template-columns:180px 1fr;gap:24px;
+    padding:14px 0;border-bottom:1px solid var(--line);
+  }
+  ul.features .k{font-weight:600}
+  ul.features .v{color:var(--sub)}
+
+  ol.steps{list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 18px 40px;max-width:720px}
+  ol.steps li::before{
+    content:counter(s);position:absolute;left:0;top:1px;
+    font-family:var(--mono);font-size:12px;color:var(--faint);
+    width:24px;height:24px;line-height:23px;text-align:center;border:1px solid var(--line);
+  }
+
+  table{width:100%;border-collapse:collapse;max-width:720px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+  th{font-family:var(--mono);font-size:11px;color:var(--faint);font-weight:400;letter-spacing:.05em}
+  td:first-child{font-family:var(--mono);width:150px}
+  tr td{color:var(--sub)}
+
+  .notes{border-left:2px solid var(--ink);padding-left:20px}
+  .notes li{list-style:none;margin-bottom:14px;padding-left:18px;position:relative;color:var(--sub);max-width:720px}
+  .notes li::before{content:"—";position:absolute;left:0;color:var(--faint)}
+  .notes li b{color:var(--ink);font-weight:600}
+
+  footer{border-top:1px solid var(--line);padding:32px 0 64px;font-family:var(--mono);font-size:11px;color:var(--faint);display:flex;justify-content:space-between}
+
+  @media(max-width:860px){
+    .layout{grid-template-columns:1fr;gap:32px}
+    nav{position:static;display:flex;flex-wrap:wrap;gap:0 16px}
+    nav .cap{width:100%}
+    nav a{border-left:0;padding-left:0;margin-left:0}
+    .cols{grid-template-columns:1fr}
+    .cols .cell{border-right:0;border-bottom:1px solid var(--line)}
+    .cols .cell:last-child{border-bottom:0}
+    ul.features li{grid-template-columns:1fr;gap:4px}
+    header h1{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">TOOL / 工具介绍</div>
+    <h1>外呼语音注入</h1>
+    <p>硬件话机外呼场景中，在通话过程中向对方播放指定录音。坐席随时可以插话，工具不接管通话、不改变计费时长。</p>
+    <div class="meta">本地 Windows 程序 · 单文件 EXE · 无需后端</div>
+  </header>
+
+  <div class="layout">
+    <nav>
+      <div class="cap">目录</div>
+      <a href="#s1">01 &nbsp;适用场景</a>
+      <a href="#s2">02 &nbsp;工作原理</a>
+      <a href="#s3">03 &nbsp;核心能力</a>
+      <a href="#s4">04 &nbsp;使用方法</a>
+      <a href="#s5">05 &nbsp;快捷键</a>
+      <a href="#s6">06 &nbsp;注意事项</a>
+    </nav>
+
+    <main>
+      <section id="s1">
+        <div class="num">01 / 适用场景</div>
+        <h2>为什么需要它</h2>
+        <p class="lead">当外呼走的是硬件话机、内网系统不开放接口、又希望在通话中自动放音时，浏览器和常规网关方案都够不到通话音频。这个工具从声卡层解决。</p>
+        <div class="cols">
+          <div class="cell"><div class="t">硬件话机</div><div class="d">通话音频不进电脑，走独立话机与耳麦。</div></div>
+          <div class="cell"><div class="t">网关不开放</div><div class="d">内网系统没有 API、SDK 或 WebRTC 网关可用。</div></div>
+          <div class="cell"><div class="t">手动触发</div><div class="d">坐席按数字键播放对应语音，简单可靠。</div></div>
+        </div>
+      </section>
+
+      <section id="s2">
+        <div class="num">02 / 工作原理</div>
+        <h2>声卡层并接，不碰通话控制</h2>
+        <p>用一根音频线把电脑音频输出并接进话机耳麦的麦克风通道。坐席照常戴话机耳麦说话，工具播出的语音在电气上自然叠加，因此随时可以插话。</p>
+        <figure>
+          <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="接线与信号流示意">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M2 1L8 5L2 9" fill="none" stroke="#111" stroke-width="1.2"/>
+              </marker>
+            </defs>
+            <g font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#111">
+              <rect x="20" y="98" width="120" height="54" fill="#fff" stroke="#111"/>
+              <text x="80" y="120" text-anchor="middle">话机耳麦口</text>
+              <text x="80" y="138" text-anchor="middle" fill="#999" font-size="11">麦克风通道</text>
+
+              <rect x="200" y="98" width="120" height="54" fill="#fff" stroke="#999"/>
+              <text x="260" y="120" text-anchor="middle">音频线</text>
+              <text x="260" y="138" text-anchor="middle" fill="#999" font-size="11">并接</text>
+
+              <rect x="400" y="40" width="180" height="52" fill="#fff" stroke="#111"/>
+              <text x="490" y="62" text-anchor="middle">坐席耳麦</text>
+              <text x="490" y="80" text-anchor="middle" fill="#999" font-size="11">坐席说话</text>
+
+              <rect x="400" y="158" width="180" height="52" fill="#fff" stroke="#111"/>
+              <text x="490" y="180" text-anchor="middle">电脑音频输出</text>
+              <text x="490" y="198" text-anchor="middle" fill="#999" font-size="11">工具注入语音</text>
+            </g>
+            <g stroke="#111" stroke-width="1" fill="none">
+              <line x1="140" y1="125" x2="200" y2="125" marker-end="url(#ah)"/>
+              <line x1="320" y1="125" x2="360" y2="125"/>
+              <line x1="360" y1="125" x2="360" y2="66" marker-end="url(#ah)"/>
+              <line x1="360" y1="125" x2="360" y2="184" marker-end="url(#ah)"/>
+              <line x1="360" y1="66" x2="400" y2="66"/>
+              <line x1="360" y1="184" x2="400" y2="184"/>
+            </g>
+            <text x="520" y="243" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#999">两路音源并入话机麦克风 → 对方听到叠加后的声音</text>
+          </svg>
+          <figcaption>话机耳麦口 — 音频线 — 坐席耳麦 + 电脑音频输出</figcaption>
+        </figure>
+        <p>工具只在音频层送出声音，既不发起也不结束呼叫。话机与 PBX 仍按信令时间戳计费，<strong>通话时长不受影响</strong>。</p>
+      </section>
+
+      <section id="s3">
+        <div class="num">03 / 核心能力</div>
+        <h2>为高频外呼打磨</h2>
+        <ul class="features">
+          <li><span class="k">随时插话</span><span class="v">语音叠加进麦克风通道，坐席说话路径完全独立，不会被录音打断。</span></li>
+          <li><span class="k">多格式</span><span class="v">支持 wav / mp3 / ogg / flac / aiff，统一解码为 48kHz 单声道。</span></li>
+          <li><span class="k">响度一致</span><span class="v">每条语音自动峰值归一化到 0.9，切换时不会忽大忽小。</span></li>
+          <li><span class="k">数字快捷键</span><span class="v">按 1–8 直接播放对应语音，未启动时自动启动，通话中无需碰鼠标。</span></li>
+          <li><span class="k">音量实时可调</span><span class="v">播放中拖动滑块即时生效；默认 100%，失真时往回收。</span></li>
+          <li><span class="k">配置自动保存</span><span class="v">语音列表、设备、音量写入本地 config.json，下次打开直接恢复。</span></li>
+          <li><span class="k">顺序可调</span><span class="v">上移 / 下移调整语音顺序，快捷键位随之更新。</span></li>
+          <li><span class="k">进度显示</span><span class="v">播放进度条与已播 / 总时长实时显示。</span></li>
+        </ul>
+      </section>
+
+      <section id="s4">
+        <div class="num">04 / 使用方法</div>
+        <h2>四步开始</h2>
+        <ol class="steps">
+          <li>按接线图连接：话机耳麦口经音频线，同时接坐席耳麦和电脑音频输出。</li>
+          <li>打开程序，在「输出设备」选择接了线的那一路声卡，Windows 系统音量设为 100%。</li>
+          <li>点「添加音频」导入录音，用上移 / 下移排好顺序——前 8 条对应数字键 1–8。</li>
+          <li>通话接通后，按对应数字键播放语音；需要停止按空格或 Esc。</li>
+        </ol>
+        <p style="margin-top:8px;color:var(--faint);font-size:13px">语音列表和设备配置会自动保存，之后每次打开可直接使用。</p>
+      </section>
+
+      <section id="s5">
+        <div class="num">05 / 快捷键</div>
+        <h2>键盘操作</h2>
+        <table>
+          <thead><tr><th>按键</th><th>功能</th></tr></thead>
+          <tbody>
+            <tr><td>1 – 8</td><td>播放语音库中第 1 到第 8 条</td></tr>
+            <tr><td>Space</td><td>停止当前播放</td></tr>
+            <tr><td>Esc</td><td>停止当前播放</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:16px;color:var(--faint);font-size:13px">使用主键盘区数字键。快捷键在工具窗口获得焦点时生效。</p>
+      </section>
+
+      <section id="s6">
+        <div class="num">06 / 注意事项</div>
+        <h2>上线前请确认</h2>
+        <ul class="notes">
+          <li><b>音频线方向</b>：需要把坐席耳麦与电脑输出两路音源并入话机麦克风口，不是普通的一分二听筒延长线。</li>
+          <li><b>耳麦接口</b>：先确认话机是 3.5mm 还是 RJ9 / RJ4，据此选对应接口的线材。</li>
+          <li><b>话机处理</b>：IP 话机的 AGC 与噪声抑制可能压低注入语音，请打一通测试电话让对方实际听。</li>
+          <li><b>音量两级</b>：注入那路系统音量建议 100%，让工具滑块成为唯一变量；监听音量按听感调节。</li>
+          <li><b>设备固定</b>：选择具体声卡，避免用会随系统默认变化的 Sound Mapper。</li>
+          <li><b>合规</b>：自动语音外呼应限于已获授权或对方同意的场景，遵守当地通信管理规定。</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <span>外呼语音注入 · 本地工具</span>
+    <span>单文件 Windows EXE / 无后端</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var bar = document.getElementById('progress');
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav a'));
+  var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+
+    var idx = 0;
+    sections.forEach(function(s, i){
+      if(s && s.getBoundingClientRect().top <= 160) idx = i;
+    });
+    links.forEach(function(a, i){ a.classList.toggle('on', i === idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+})();
+</script>
+</body>
+</html>
